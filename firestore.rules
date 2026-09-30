@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.role == 'administrator' || 
+         request.auth.token.admin == true ||
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'administrator');
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      // Authenticated users can view public profile details of students/sellers
+      allow read: if isAuthenticated();
+      // Users can only write their own document (or admin can write)
+      allow create, update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 2. Categories Collection
+    match /categories/{categoryId} {
+      // Academic classifications are publicly readable
+      allow read: if true;
+      // Only admins can add or modify categories
+      allow write: if isAdmin();
+    }
+
+    // 3. Resources Collection (Textbooks, Notes, Lab Materials, Swaps)
+    match /resources/{resourceId} {
+      // Public / students can read approved listings; owners & admins can read any
+      allow read: if resource.data.status == 'approved' || 
+                     (isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()));
+      // Authenticated users can list resources (ensuring userId matches auth uid)
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      // Owners can update their listings; admins can moderate/approve/reject
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      // Owners and admins can delete
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // 4. Stores Collection (External Bookstores & Campus Vendors)
+    match /stores/{storeId} {
+      // Anyone can read verified store profiles; store owners can view their pending store
+      allow read: if resource.data.verificationStatus == 'verified' || 
+                     (isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()));
+      // Authenticated user can apply for a store profile
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      // Store owners can edit basic info (cannot change verificationStatus unless admin)
+      allow update: if isAuthenticated() && 
+                       ((resource.data.userId == request.auth.uid && 
+                         request.resource.data.verificationStatus == resource.data.verificationStatus) || 
+                        isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // 5. Transactions Collection (Orders, P2P Purchases, Swaps)
+    match /transactions/{transactionId} {
+      // Only buyer, seller, or admin can read the transaction
+      allow read: if isAuthenticated() && 
+                     (resource.data.buyerId == request.auth.uid || 
+                      resource.data.sellerId == request.auth.uid || 
+                      isAdmin());
+      // Buyers can create transactions for themselves
+      allow create: if isAuthenticated() && request.resource.data.buyerId == request.auth.uid;
+      // Participants or admins can update status (e.g. ready_for_pickup, completed)
+      allow update: if isAuthenticated() && 
+                       (resource.data.buyerId == request.auth.uid || 
+                        resource.data.sellerId == request.auth.uid || 
+                        isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // 6. Real-time Messaging: Conversations and Messages
+    match /conversations/{conversationId} {
+      // Only conversation participants or admins can read/write
+      allow read: if isAuthenticated() && 
+                     (request.auth.uid in resource.data.participants || isAdmin());
+      allow create: if isAuthenticated() && 
+                       (request.auth.uid in request.resource.data.participants || isAdmin());
+      allow update: if isAuthenticated() && 
+                       (request.auth.uid in resource.data.participants || isAdmin());
+
+      // Nested Messages Subcollection
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && 
+                       (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants || isAdmin());
+        allow create: if isAuthenticated() && 
+                         request.resource.data.senderId == request.auth.uid &&
+                         (request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participants || isAdmin());
+        allow update, delete: if isAdmin();
+      }
+    }
+  }
+}

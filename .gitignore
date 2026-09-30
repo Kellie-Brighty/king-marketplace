@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production builds
+dist/
+**/dist/
+dist-ssr/
+*.local
+
+# Environment variables & Credentials
+.env
+.env*.local
+.env.production
+serviceAccountKey.json
+**/serviceAccountKey.json
+*.pem
+*.key
+
+# Firebase logs & cache
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# System & IDE files
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Large media & scratch
+*.mp4
+test.txt
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
