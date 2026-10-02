@@ -13,6 +13,7 @@ import AuthModal from './components/AuthModal';
 import Footer from './components/Footer';
 import AdminPanel from './components/AdminPanel';
 import UserDashboard from './components/UserDashboard';
+import ResourceDetailModal from './components/ResourceDetailModal';
 import { Category, Resource, Store } from './types';
 
 import { Search, BookOpen } from 'lucide-react';
@@ -58,6 +59,45 @@ function MarketplaceApp() {
   const [chatInitialMessage, setChatInitialMessage] = useState<string | undefined>(undefined);
   const [isOrderOpen, setIsOrderOpen] = useState(false);
   const [selectedOrderResource, setSelectedOrderResource] = useState<Resource | null>(null);
+
+  // Item Detail Modal
+  const [selectedDetailResource, setSelectedDetailResource] = useState<Resource | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  const handleOpenDetail = (resource: Resource) => {
+    setSelectedDetailResource(resource);
+    setIsDetailOpen(true);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('item', resource.resourceId);
+      window.history.pushState({}, '', url.toString());
+    } catch (e) {}
+  };
+
+  const handleCloseDetail = () => {
+    setIsDetailOpen(false);
+    setSelectedDetailResource(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('item');
+      window.history.pushState({}, '', url.toString());
+    } catch (e) {}
+  };
+
+  // Direct URL deep-link support: ?item=<resourceId>
+  useEffect(() => {
+    if (resources.length > 0) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const itemId = urlParams.get('item');
+      if (itemId) {
+        const found = resources.find(r => r.resourceId === itemId);
+        if (found) {
+          setSelectedDetailResource(found);
+          setIsDetailOpen(true);
+        }
+      }
+    }
+  }, [resources]);
 
   // Fetch initial data
   useEffect(() => {
@@ -381,6 +421,7 @@ function MarketplaceApp() {
                   resource={res}
                   onChatClick={handleOpenChat}
                   onOrderClick={handleOpenOrder}
+                  onViewDetail={handleOpenDetail}
                 />
               ))}
             </div>
@@ -398,6 +439,20 @@ function MarketplaceApp() {
       />
 
       {/* Modals */}
+      <ResourceDetailModal
+        isOpen={isDetailOpen}
+        onClose={handleCloseDetail}
+        resource={selectedDetailResource}
+        onOrderClick={(res) => {
+          handleCloseDetail();
+          handleOpenOrder(res);
+        }}
+        onChatClick={(res) => {
+          handleCloseDetail();
+          handleOpenChat(res);
+        }}
+      />
+
       <UploadModal
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}

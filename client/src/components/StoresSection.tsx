@@ -9,7 +9,7 @@ interface StoresSectionProps {
 
 export default function StoresSection({ stores, onSelectStore }: StoresSectionProps) {
   return (
-    <section style={{ padding: 'clamp(40px, 6vw, 64px) 0', backgroundColor: '#FFFFFF', borderTop: '1px solid var(--border-light)' }}>
+    <section id="stores-section" style={{ padding: 'clamp(40px, 6vw, 64px) 0', backgroundColor: '#FFFFFF', borderTop: '1px solid var(--border-light)' }}>
       <div className="container">
         <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto clamp(28px, 4vw, 48px) auto' }}>
           <div style={{

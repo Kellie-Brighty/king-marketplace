@@ -21,19 +21,26 @@ interface NotificationDropdownProps {
   onOpenChat?: (targetUser: any, resource?: any) => void;
   unreadCount: number;
   setUnreadCount: React.Dispatch<React.SetStateAction<number>>;
+  onUnreadMessageCountChange?: (count: number) => void;
+  onUnreadOrderCountChange?: (count: number) => void;
 }
 
 export default function NotificationDropdown({
   onNavigateToDashboard,
   onOpenChat,
   unreadCount,
-  setUnreadCount
+  setUnreadCount,
+  onUnreadMessageCountChange,
+  onUnreadOrderCountChange
 }: NotificationDropdownProps) {
   const { currentUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [toastAlert, setToastAlert] = useState<Notification | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const isInitialLoad = useRef(true);
+  const toastTimeoutRef = useRef<any>(null);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -50,11 +57,21 @@ export default function NotificationDropdown({
     };
   }, [isOpen]);
 
+  const showToast = (notif: Notification) => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    setToastAlert(notif);
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastAlert(null);
+    }, 6500);
+  };
+
   // Real-time Firestore subscription for notifications
   useEffect(() => {
     if (!currentUser) {
       setNotifications([]);
       setUnreadCount(0);
+      if (onUnreadMessageCountChange) onUnreadMessageCountChange(0);
+      if (onUnreadOrderCountChange) onUnreadOrderCountChange(0);
       return;
     }
 
@@ -74,16 +91,38 @@ export default function NotificationDropdown({
         // Sort descending by creation date
         notifs.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
 
+        // Check for new incoming unread alerts on real-time updates (after initial load)
+        if (isInitialLoad.current) {
+          isInitialLoad.current = false;
+        } else {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+              const newDoc = { id: change.doc.id, notificationId: change.doc.id, ...change.doc.data() } as Notification;
+              if (!newDoc.read) {
+                showToast(newDoc);
+              }
+            }
+          });
+        }
+
         setNotifications(notifs);
         const unread = notifs.filter(n => !n.read).length;
+        const unreadMsgs = notifs.filter(n => n.type === 'message' && !n.read).length;
+        const unreadOrders = notifs.filter(n => n.type === 'order' && !n.read).length;
+
         setUnreadCount(unread);
+        if (onUnreadMessageCountChange) onUnreadMessageCountChange(unreadMsgs);
+        if (onUnreadOrderCountChange) onUnreadOrderCountChange(unreadOrders);
       }, (err) => {
         console.warn('Real-time notifications snapshot notice:', err.message);
         // Fallback to API poll
         fetchFromApi();
       });
 
-      return () => unsubscribe();
+      return () => {
+        unsubscribe();
+        if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      };
     } catch (err) {
       console.warn('Error setting up notification listener:', err);
       fetchFromApi();
@@ -613,6 +652,101 @@ export default function NotificationDropdown({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Real-time In-App Floating Toast Alert for Incoming Orders & Messages */}
+      {toastAlert && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '86px',
+            right: '20px',
+            zIndex: 9999,
+            width: 'min(380px, calc(100vw - 32px))',
+            backgroundColor: '#FFFFFF',
+            borderRadius: '16px',
+            border: toastAlert.type === 'order' ? '2px solid var(--primary)' : '2px solid #2563EB',
+            boxShadow: '0 20px 40px -10px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0,0,0,0.05)',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+            animation: 'slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+            backdropFilter: 'blur(10px)'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+            {getNotificationIcon(toastAlert.type)}
+            <div style={{ flexGrow: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                  {toastAlert.title}
+                </span>
+                <button
+                  onClick={() => setToastAlert(null)}
+                  style={{
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-muted)',
+                    padding: '2px',
+                    borderRadius: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <p style={{
+                fontSize: '12px',
+                color: 'var(--text-secondary)',
+                margin: '4px 0 0 0',
+                lineHeight: 1.4,
+                wordBreak: 'break-word'
+              }}>
+                {toastAlert.message}
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', paddingTop: '4px' }}>
+            <button
+              onClick={() => setToastAlert(null)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: '#F1F5F9',
+                color: 'var(--text-secondary)',
+                fontSize: '11px',
+                fontWeight: '600'
+              }}
+            >
+              Dismiss
+            </button>
+            <button
+              onClick={() => {
+                const item = toastAlert;
+                setToastAlert(null);
+                handleNotificationClick(item);
+              }}
+              style={{
+                padding: '6px 14px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: toastAlert.type === 'order' ? 'var(--primary)' : '#2563EB',
+                color: '#FFFFFF',
+                fontSize: '11px',
+                fontWeight: '700',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                boxShadow: toastAlert.type === 'order' ? '0 2px 8px rgba(0, 135, 90, 0.3)' : '0 2px 8px rgba(37, 99, 235, 0.3)'
+              }}
+            >
+              <span>{toastAlert.type === 'order' ? 'View Order' : 'Open Chat'}</span>
+              <ExternalLink size={12} />
+            </button>
+          </div>
         </div>
       )}
     </div>

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, setDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Resource, Transaction, Category } from '../types';
 import NotificationDropdown from './NotificationDropdown';
 import UploadModal from './UploadModal';
+import ResourceDetailModal from './ResourceDetailModal';
 import { 
   Package, 
   ShoppingBag, 
@@ -22,7 +23,8 @@ import {
   DollarSign, 
   Tag, 
   CheckCheck,
-  Edit3
+  Edit3,
+  Eye
 } from 'lucide-react';
 
 interface UserDashboardProps {
@@ -44,10 +46,16 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
+  const [unreadOrderCount, setUnreadOrderCount] = useState(0);
 
   // Edit Listing state
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<Resource | null>(null);
+
+  // Listing Detail Modal preview
+  const [selectedDetailResource, setSelectedDetailResource] = useState<Resource | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
@@ -145,7 +153,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
         }
 
         try {
-          await addDoc(collection(db, 'notifications'), {
+          await setDoc(doc(db, 'notifications', `status_${transactionId}_${newStatus}`), {
             userId: recipientId,
             title,
             message,
@@ -157,7 +165,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
               status: newStatus
             },
             createdAt: new Date().toISOString()
-          });
+          }, { merge: true });
         } catch (notifErr) {
           console.warn('Real-time order update notification skipped:', notifErr);
         }
@@ -206,6 +214,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
 
   const myPurchases = transactions.filter(t => t.buyerId === currentUser.uid);
   const mySales = transactions.filter(t => t.sellerId === currentUser.uid);
+  const activeIncomingCount = mySales.filter(s => s.status === 'in_progress' || s.status === 'pending_pickup').length;
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#F8FAFC' }}>
@@ -215,7 +224,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <button 
               onClick={onBackToMarket}
-              style={{ padding: '8px', borderRadius: '50%', backgroundColor: '#F1F5F9', color: 'var(--text-secondary)' }}
+              style={{ padding: '8px', borderRadius: '50%', backgroundColor: '#F1F5F9', color: 'var(--text-secondary)', cursor: 'pointer' }}
               title="Return to Market"
             >
               <ArrowLeft size={18} />
@@ -236,7 +245,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                 fontWeight: '600', 
                 backgroundColor: activeTab === 'listings' ? '#FFFFFF' : 'transparent', 
                 color: activeTab === 'listings' ? 'var(--primary)' : 'var(--text-secondary)', 
-                boxShadow: activeTab === 'listings' ? 'var(--shadow-sm)' : 'none' 
+                boxShadow: activeTab === 'listings' ? 'var(--shadow-sm)' : 'none',
+                cursor: 'pointer'
               }}
             >
               <Package size={15} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
@@ -251,11 +261,27 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                 fontWeight: '600', 
                 backgroundColor: activeTab === 'orders' ? '#FFFFFF' : 'transparent', 
                 color: activeTab === 'orders' ? 'var(--primary)' : 'var(--text-secondary)', 
-                boxShadow: activeTab === 'orders' ? 'var(--shadow-sm)' : 'none' 
+                boxShadow: activeTab === 'orders' ? 'var(--shadow-sm)' : 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer'
               }}
             >
-              <ShoppingBag size={15} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
-              Orders &amp; Swaps ({transactions.length})
+              <ShoppingBag size={15} />
+              <span>Orders &amp; Swaps ({transactions.length})</span>
+              {(activeIncomingCount > 0 || unreadOrderCount > 0) && (
+                <span style={{
+                  backgroundColor: '#EF4444',
+                  color: '#FFFFFF',
+                  fontSize: '10px',
+                  fontWeight: '800',
+                  padding: '1px 6px',
+                  borderRadius: 'var(--radius-full)'
+                }}>
+                  {activeIncomingCount || unreadOrderCount} new
+                </span>
+              )}
             </button>
             <button 
               onClick={() => setActiveTab('settings')}
@@ -266,7 +292,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                 fontWeight: '600', 
                 backgroundColor: activeTab === 'settings' ? '#FFFFFF' : 'transparent', 
                 color: activeTab === 'settings' ? 'var(--primary)' : 'var(--text-secondary)', 
-                boxShadow: activeTab === 'settings' ? 'var(--shadow-sm)' : 'none' 
+                boxShadow: activeTab === 'settings' ? 'var(--shadow-sm)' : 'none',
+                cursor: 'pointer'
               }}
             >
               <Settings size={15} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
@@ -279,6 +306,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
             <NotificationDropdown
               unreadCount={unreadNotifCount}
               setUnreadCount={setUnreadNotifCount}
+              onUnreadMessageCountChange={setUnreadMessageCount}
+              onUnreadOrderCountChange={setUnreadOrderCount}
               onNavigateToDashboard={(tab) => {
                 if (tab) setActiveTab(tab as any);
               }}
@@ -300,10 +329,33 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                transition: 'all 0.15s ease'
+                transition: 'all 0.15s ease',
+                cursor: 'pointer'
               }}
             >
               <MessageSquare size={18} />
+              {unreadMessageCount > 0 && (
+                <span style={{
+                  position: 'absolute',
+                  top: '-2px',
+                  right: '-2px',
+                  backgroundColor: '#2563EB',
+                  color: '#FFFFFF',
+                  fontSize: '11px',
+                  fontWeight: '800',
+                  minWidth: '18px',
+                  height: '18px',
+                  borderRadius: 'var(--radius-full)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                  boxShadow: '0 2px 6px rgba(37, 99, 235, 0.4)',
+                  border: '2px solid #FFFFFF'
+                }}>
+                  {unreadMessageCount > 9 ? '9+' : unreadMessageCount}
+                </span>
+              )}
             </button>
 
             {onOpenUpload && (
@@ -518,6 +570,31 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                             gap: '8px',
                             flexWrap: 'wrap'
                           }}>
+                            {/* View / Preview Listing Detail */}
+                            <button
+                              onClick={() => {
+                                setSelectedDetailResource(res);
+                                setIsDetailOpen(true);
+                              }}
+                              title="Preview Listing Detail"
+                              style={{
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                backgroundColor: '#F1F5F9',
+                                color: 'var(--text-primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '5px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Eye size={13} />
+                              <span>View</span>
+                            </button>
+
                             {/* Edit Listing Button */}
                             <button
                               onClick={() => {
@@ -536,7 +613,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                gap: '5px'
+                                gap: '5px',
+                                cursor: 'pointer'
                               }}
                             >
                               <Edit3 size={13} />
@@ -629,10 +707,26 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                         fontWeight: '700',
                         backgroundColor: ordersSubTab === 'sales' ? '#FFFFFF' : 'transparent',
                         color: ordersSubTab === 'sales' ? 'var(--primary)' : 'var(--text-secondary)',
-                        boxShadow: ordersSubTab === 'sales' ? 'var(--shadow-sm)' : 'none'
+                        boxShadow: ordersSubTab === 'sales' ? 'var(--shadow-sm)' : 'none',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '6px'
                       }}
                     >
-                      Incoming Sales ({mySales.length})
+                      <span>Incoming Sales ({mySales.length})</span>
+                      {activeIncomingCount > 0 && (
+                        <span style={{
+                          backgroundColor: '#EF4444',
+                          color: '#FFFFFF',
+                          fontSize: '10px',
+                          fontWeight: '800',
+                          padding: '1px 6px',
+                          borderRadius: 'var(--radius-full)'
+                        }}>
+                          {activeIncomingCount} new
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -988,6 +1082,23 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
         onResourceUpdated={(updatedRes) => {
           setResources(prev => prev.map(r => r.resourceId === updatedRes.resourceId ? updatedRes : r));
           setFeedback({ message: `Listing "${updatedRes.title}" updated successfully!`, type: 'success' });
+        }}
+      />
+
+      {/* Product Detail Modal Preview */}
+      <ResourceDetailModal
+        isOpen={isDetailOpen}
+        onClose={() => {
+          setIsDetailOpen(false);
+          setSelectedDetailResource(null);
+        }}
+        resource={selectedDetailResource}
+        onOrderClick={(_res) => {
+          setIsDetailOpen(false);
+        }}
+        onChatClick={(res) => {
+          setIsDetailOpen(false);
+          if (onOpenChat) onOpenChat(null, res);
         }}
       />
     </div>

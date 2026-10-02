@@ -56,7 +56,7 @@ const createTransaction = async (req, res, next) => {
     // Notify seller of incoming order / swap request
     try {
       const code = `KNG-${docRef.id.slice(-6).toUpperCase()}`;
-      await db.collection('notifications').add({
+      await db.collection('notifications').doc(`order_${docRef.id}`).set({
         userId: resource.userId,
         title: 'New Order Received! 📦',
         message: `${newTransaction.buyerName} placed an order for "${resource.title}". Digital Code: ${code}`,
@@ -69,7 +69,7 @@ const createTransaction = async (req, res, next) => {
           code
         },
         createdAt: new Date().toISOString()
-      });
+      }, { merge: true });
     } catch (notifErr) {
       console.warn('Could not persist notification for new transaction:', notifErr.message);
     }

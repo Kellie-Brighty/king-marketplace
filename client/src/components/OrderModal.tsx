@@ -1,5 +1,5 @@
 import React, { useState, FormEvent } from 'react';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, setDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -50,7 +50,7 @@ export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess, 
       // Publish real-time notification to the seller
       try {
         const orderCode = `KNG-${res.data.transactionId.slice(-6).toUpperCase()}`;
-        await addDoc(collection(db, 'notifications'), {
+        await setDoc(doc(db, 'notifications', `order_${res.data.transactionId}`), {
           userId: resource.userId,
           title: 'New Order Received! 📦',
           message: `${userProfile?.name || 'A student'} placed an order for "${resource.title}". Code: ${orderCode}`,
@@ -62,7 +62,7 @@ export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess, 
             code: orderCode
           },
           createdAt: new Date().toISOString()
-        });
+        }, { merge: true });
       } catch (notifErr) {
         console.warn('Real-time order notification write skipped:', notifErr);
       }

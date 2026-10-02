@@ -6,9 +6,10 @@ interface ResourceCardProps {
   resource: Resource;
   onChatClick: (resource: Resource) => void;
   onOrderClick: (resource: Resource) => void;
+  onViewDetail?: (resource: Resource) => void;
 }
 
-export default function ResourceCard({ resource, onChatClick, onOrderClick }: ResourceCardProps) {
+export default function ResourceCard({ resource, onChatClick, onOrderClick, onViewDetail }: ResourceCardProps) {
   const isStore = resource.sellerType === 'store';
   const isExchange = resource.resourceType === 'exchange';
   const isShare = resource.resourceType === 'share';
@@ -31,17 +32,37 @@ export default function ResourceCard({ resource, onChatClick, onOrderClick }: Re
     return 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&w=400&q=80';
   };
 
+  const handleCardClick = () => {
+    if (onViewDetail) {
+      onViewDetail(resource);
+    }
+  };
+
   return (
-    <div style={{
-      backgroundColor: '#FFFFFF',
-      borderRadius: 'var(--radius-md)',
-      border: '1px solid var(--border-light)',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      transition: 'all var(--transition-normal)',
-      boxShadow: 'var(--shadow-sm)'
-    }}>
+    <div 
+      onClick={handleCardClick}
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderRadius: 'var(--radius-md)',
+        border: '1px solid var(--border-light)',
+        overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        transition: 'all 0.2s ease',
+        boxShadow: 'var(--shadow-sm)',
+        cursor: 'pointer'
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.transform = 'translateY(-3px)';
+        e.currentTarget.style.boxShadow = '0 10px 24px -4px rgba(0, 0, 0, 0.1)';
+        e.currentTarget.style.borderColor = 'var(--primary)';
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.transform = 'translateY(0)';
+        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+        e.currentTarget.style.borderColor = 'var(--border-light)';
+      }}
+    >
       {/* Cover Image & Badges */}
       <div style={{ position: 'relative', height: '175px', overflow: 'hidden' }}>
         <img
@@ -214,7 +235,10 @@ export default function ResourceCard({ resource, onChatClick, onOrderClick }: Re
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button
-              onClick={() => onChatClick(resource)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onChatClick(resource);
+              }}
               title="Chat with Seller"
               style={{
                 width: '36px',
@@ -224,14 +248,18 @@ export default function ResourceCard({ resource, onChatClick, onOrderClick }: Re
                 color: 'var(--text-secondary)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center'
+                justifyContent: 'center',
+                transition: 'all 0.15s ease'
               }}
             >
               <MessageSquare size={16} />
             </button>
 
             <button
-              onClick={() => onOrderClick(resource)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOrderClick(resource);
+              }}
               style={{
                 padding: '8px 14px',
                 borderRadius: '8px',
@@ -241,7 +269,11 @@ export default function ResourceCard({ resource, onChatClick, onOrderClick }: Re
                 fontWeight: '600',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '6px',
+                boxShadow: isExchange 
+                  ? '0 2px 8px rgba(109, 40, 217, 0.25)' 
+                  : '0 2px 8px rgba(0, 135, 90, 0.25)',
+                transition: 'all 0.15s ease'
               }}
             >
               {isShare ? <Download size={14} /> : isExchange ? <Repeat size={14} /> : <ShoppingCart size={14} />}

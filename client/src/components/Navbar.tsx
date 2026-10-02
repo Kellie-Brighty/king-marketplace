@@ -27,10 +27,32 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
   const { currentUser, userProfile, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
 
   const handleTabClick = (tab: string) => {
     setActiveTab(tab);
     setMobileMenuOpen(false);
+
+    // If currently on another page like /dashboard or /admin, navigate back to '/'
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new Event('popstate'));
+    }
+
+    // Smoothly scroll down to target section
+    setTimeout(() => {
+      if (tab === 'stores') {
+        const storesEl = document.getElementById('stores-section');
+        if (storesEl) {
+          storesEl.scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+      }
+      const catalogEl = document.getElementById('catalog-section');
+      if (catalogEl) {
+        catalogEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    }, 60);
   };
 
   const handleDashboardClick = () => {
@@ -60,6 +82,7 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
             setActiveTab('all');
             window.history.pushState({}, '', '/');
             window.dispatchEvent(new Event('popstate'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
         >
@@ -88,51 +111,100 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
         </div>
 
         {/* Navigation Tabs (Desktop) */}
-        <div className="nav-desktop-tabs">
+        <div className="nav-desktop-tabs" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button
             onClick={() => handleTabClick('all')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 18px',
               borderRadius: 'var(--radius-full)',
               fontSize: '14px',
-              fontWeight: '600',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              border: activeTab === 'all' ? '1.5px solid var(--primary)' : '1px solid transparent',
               backgroundColor: activeTab === 'all' ? 'var(--primary-light)' : 'transparent',
               color: activeTab === 'all' ? 'var(--primary)' : 'var(--text-secondary)'
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'all') {
+                e.currentTarget.style.backgroundColor = '#F8FAFC';
+                e.currentTarget.style.color = 'var(--text-primary)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'all') {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
+              }
             }}
           >
             All Resources
           </button>
+
           <button
             onClick={() => handleTabClick('exchange')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 18px',
               borderRadius: 'var(--radius-full)',
               fontSize: '14px',
-              fontWeight: '600',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: '7px',
+              border: activeTab === 'exchange' ? '1.5px solid var(--exchange-purple)' : '1px solid transparent',
               backgroundColor: activeTab === 'exchange' ? 'var(--exchange-light)' : 'transparent',
               color: activeTab === 'exchange' ? 'var(--exchange-purple)' : 'var(--text-secondary)'
             }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'exchange') {
+                e.currentTarget.style.backgroundColor = 'var(--exchange-light)';
+                e.currentTarget.style.color = 'var(--exchange-purple)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'exchange') {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
+              }
+            }}
           >
-            <Repeat size={15} /> Book Swaps
+            <Repeat size={16} />
+            <span>Book Swaps</span>
           </button>
+
           <button
             onClick={() => handleTabClick('stores')}
             style={{
-              padding: '8px 16px',
+              padding: '8px 18px',
               borderRadius: 'var(--radius-full)',
               fontSize: '14px',
-              fontWeight: '600',
+              fontWeight: '700',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
+              gap: '7px',
+              border: activeTab === 'stores' ? '1.5px solid var(--primary)' : '1px solid transparent',
               backgroundColor: activeTab === 'stores' ? 'var(--primary-light)' : 'transparent',
               color: activeTab === 'stores' ? 'var(--primary)' : 'var(--text-secondary)'
             }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'stores') {
+                e.currentTarget.style.backgroundColor = 'var(--primary-light)';
+                e.currentTarget.style.color = 'var(--primary)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'stores') {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
+              }
+            }}
           >
-            <Store size={15} /> Campus Stores
+            <Store size={16} />
+            <span>Campus Stores</span>
           </button>
         </div>
 
@@ -144,6 +216,7 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
               <NotificationDropdown
                 unreadCount={unreadNotifCount}
                 setUnreadCount={setUnreadNotifCount}
+                onUnreadMessageCountChange={setUnreadMessageCount}
                 onNavigateToDashboard={() => {
                   window.history.pushState({}, '', '/dashboard');
                   window.dispatchEvent(new Event('popstate'));
@@ -164,10 +237,33 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  transition: 'all 0.15s ease'
+                  transition: 'all 0.15s ease',
+                  cursor: 'pointer'
                 }}
               >
                 <MessageSquare size={18} />
+                {unreadMessageCount > 0 && (
+                  <span style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    backgroundColor: '#2563EB',
+                    color: '#FFFFFF',
+                    fontSize: '11px',
+                    fontWeight: '800',
+                    minWidth: '18px',
+                    height: '18px',
+                    borderRadius: 'var(--radius-full)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 4px',
+                    boxShadow: '0 2px 6px rgba(37, 99, 235, 0.4)',
+                    border: '2px solid #FFFFFF'
+                  }}>
+                    {unreadMessageCount > 9 ? '9+' : unreadMessageCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -404,11 +500,24 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpe
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '6px'
+                    gap: '6px',
+                    position: 'relative'
                   }}
                 >
                   <MessageSquare size={16} />
                   <span>Messages</span>
+                  {unreadMessageCount > 0 && (
+                    <span style={{
+                      backgroundColor: '#2563EB',
+                      color: '#FFFFFF',
+                      fontSize: '11px',
+                      fontWeight: '800',
+                      padding: '1px 6px',
+                      borderRadius: 'var(--radius-full)'
+                    }}>
+                      {unreadMessageCount}
+                    </span>
+                  )}
                 </button>
 
                 <button
