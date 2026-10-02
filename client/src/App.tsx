@@ -145,7 +145,17 @@ function MarketplaceApp() {
 
   // If the user navigates to /dashboard, render UserDashboard
   if (currentPath === '/dashboard') {
-    return <UserDashboard onBackToMarket={() => navigateTo('/')} />;
+    return (
+      <UserDashboard
+        onBackToMarket={() => navigateTo('/')}
+        onOpenChat={(targetUser, resource) => {
+          setChatTargetUser(targetUser);
+          setChatResource(resource || null);
+          setIsChatOpen(true);
+        }}
+        onOpenUpload={() => setIsUploadOpen(true)}
+      />
+    );
   }
 
   return (
@@ -377,6 +387,10 @@ function MarketplaceApp() {
         onOrderSuccess={(_order) => {
           loadData();
         }}
+        onOpenChat={(res, _defaultMsg) => {
+          handleOpenChat(res);
+        }}
+        onNavigateDashboard={() => navigateTo('/dashboard')}
       />
 
       <AuthModal

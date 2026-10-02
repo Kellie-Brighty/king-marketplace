@@ -2,16 +2,18 @@ import React, { useState, FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Resource, Transaction } from '../types';
-import { X, CheckCircle, MapPin, Store, Repeat } from 'lucide-react';
+import { X, CheckCircle, MapPin, Store, Repeat, MessageSquare, ArrowRight } from 'lucide-react';
 
 interface OrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   resource: Resource | null;
   onOrderSuccess?: (transaction: Transaction) => void;
+  onOpenChat?: (resource: Resource, defaultMessage?: string) => void;
+  onNavigateDashboard?: () => void;
 }
 
-export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess }: OrderModalProps) {
+export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess, onOpenChat, onNavigateDashboard }: OrderModalProps) {
   const { currentUser } = useAuth();
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState('');
@@ -54,6 +56,24 @@ export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess }
     setSuccessData(null);
     setError(null);
     onClose();
+  };
+
+  const handleOpenChatWithSeller = () => {
+    if (!successData || !onOpenChat) return;
+    const code = `KNG-${successData.transactionId.slice(-6).toUpperCase()}`;
+    const defaultMsg = `Hi! I just placed an order for "${resource.title}" (Digital Order Code: ${code}). When and where can we meet on campus?`;
+    handleClose();
+    onOpenChat(resource, defaultMsg);
+  };
+
+  const handleGoToDashboard = () => {
+    handleClose();
+    if (onNavigateDashboard) {
+      onNavigateDashboard();
+    } else {
+      window.history.pushState({}, '', '/dashboard');
+      window.dispatchEvent(new Event('popstate'));
+    }
   };
 
   return (
@@ -112,20 +132,65 @@ export default function OrderModal({ isOpen, onClose, resource, onOrderSuccess }
               </div>
             </div>
 
-            <button
-              onClick={handleClose}
-              style={{
-                width: '100%',
-                padding: '12px',
-                borderRadius: 'var(--radius-full)',
-                backgroundColor: 'var(--primary)',
-                color: '#FFFFFF',
-                fontWeight: '700',
-                fontSize: '14px'
-              }}
-            >
-              Done & Return to Market
-            </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={handleOpenChatWithSeller}
+                style={{
+                  width: '100%',
+                  padding: '12px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                  fontWeight: '700',
+                  fontSize: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 12px rgba(0, 135, 90, 0.25)'
+                }}
+              >
+                <MessageSquare size={16} />
+                <span>Message Seller with Order Code</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGoToDashboard}
+                style={{
+                  width: '100%',
+                  padding: '11px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: '#F1F5F9',
+                  color: 'var(--text-primary)',
+                  fontWeight: '700',
+                  fontSize: '13px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span>Track Handshake in My Orders</span>
+                <ArrowRight size={15} />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleClose}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)',
+                  fontWeight: '600',
+                  fontSize: '13px'
+                }}
+              >
+                Done &amp; Continue Browsing
+              </button>
+            </div>
           </div>
         ) : (
           <div>

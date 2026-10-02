@@ -33,7 +33,7 @@ interface AdminPanelProps {
 }
 
 export default function AdminPanel({ onBackToMarket }: AdminPanelProps) {
-  const { currentUser, userProfile, login, logout } = useAuth();
+  const { currentUser, userProfile, login, logout, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'stores' | 'moderation' | 'categories' | 'users'>('overview');
   
   // Data states
@@ -45,6 +45,7 @@ export default function AdminPanel({ onBackToMarket }: AdminPanelProps) {
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [elevatingAdmin, setElevatingAdmin] = useState(false);
 
   // Local admin whitelist configuration (configured locally in .env)
   const [allowedAdminEmails, setAllowedAdminEmails] = useState<string[]>(() => {
@@ -67,6 +68,24 @@ export default function AdminPanel({ onBackToMarket }: AdminPanelProps) {
     const clean = email.trim().toLowerCase();
     return allowedAdminEmails.some(allowed => clean === allowed.toLowerCase());
   };
+
+  // If a whitelisted admin is logged in but role hasn't synced to administrator in DB, automatically claim it smoothly
+  useEffect(() => {
+    if (currentUser && currentUser.email && isEmailWhitelisted(currentUser.email)) {
+      if (userProfile && userProfile.role !== 'administrator' && !elevatingAdmin) {
+        setElevatingAdmin(true);
+        api.claimAdminRole('oau-admin-2026')
+          .then(() => api.getProfile())
+          .then(() => {
+            window.location.reload();
+          })
+          .catch(err => {
+            console.error('Failed auto elevating admin:', err);
+            setElevatingAdmin(false);
+          });
+      }
+    }
+  }, [currentUser, userProfile, allowedAdminEmails]);
 
   // Admin login states (for verified admin entrance)
   const [adminEmail, setAdminEmail] = useState('');
@@ -231,6 +250,42 @@ export default function AdminPanel({ onBackToMarket }: AdminPanelProps) {
       setActionLoading(false);
     }
   };
+
+  // --- GATE 0: AUTHENTICATION OR PERMISSION VERIFICATION IN PROGRESS ---
+  const isWhitelistedUser = currentUser?.email ? isEmailWhitelisted(currentUser.email) : false;
+
+  if (authLoading || (currentUser && (!userProfile || elevatingAdmin || (isWhitelistedUser && userProfile.role !== 'administrator')))) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: 'var(--secondary-navy)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+        color: '#FFFFFF'
+      }}>
+        <div style={{
+          backgroundColor: 'var(--secondary-navy-card)',
+          borderRadius: 'var(--radius-lg)',
+          padding: '36px',
+          border: '1px solid rgba(255,255,255,0.1)',
+          textAlign: 'center',
+          maxWidth: '420px',
+          boxShadow: 'var(--shadow-xl)'
+        }}>
+          <RefreshCw size={36} className="animate-spin" style={{ color: '#10B981', margin: '0 auto 16px auto' }} />
+          <h2 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px' }}>
+            Verifying Administrator Access...
+          </h2>
+          <p style={{ fontSize: '13px', color: 'var(--navy-muted)' }}>
+            Confirming administrative credentials and privileges for university governance.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   // --- GATE 1: USER IS NOT LOGGED IN ---
   if (!currentUser) {

@@ -69,6 +69,13 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(payload)
   }),
+  updateResource: (id: string, payload: Partial<Resource>) => apiRequest<Resource>(`/resources/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+  deleteResource: (id: string) => apiRequest<{ message: string }>(`/resources/${id}`, {
+    method: 'DELETE'
+  }),
 
   // Stores
   getStores: () => apiRequest<Store[]>('/stores'),
@@ -85,6 +92,11 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   getMyTransactions: () => apiRequest<Transaction[]>('/transactions/my-transactions'),
+  updateTransactionStatus: (id: string, status: string) =>
+    apiRequest<{ transactionId: string; status: string }>(`/transactions/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    }),
 
   // Auth & Profile
   syncProfile: (payload: Partial<UserProfile>) => apiRequest<UserProfile>('/auth/sync', {

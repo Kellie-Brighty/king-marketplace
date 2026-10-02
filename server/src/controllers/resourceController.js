@@ -11,9 +11,10 @@ const getResources = async (req, res, next) => {
       categoryId,
       resourceType, // 'sell', 'exchange', 'share'
       sellerType,   // 'student', 'store'
+      userId,
       minPrice,
       maxPrice,
-      status = 'approved'
+      status
     } = req.query;
 
     const snapshot = await db.collection('resources').get();
@@ -22,9 +23,16 @@ const getResources = async (req, res, next) => {
       ...doc.data()
     }));
 
-    // Filter by status (default: approved)
-    if (status !== 'all') {
+    // Filter by specific user if requested (e.g. for User Dashboard)
+    if (userId) {
+      resources = resources.filter(r => r.userId === userId);
+    }
+
+    // Filter by status (default: approved for public marketplace, but if userId is passed without status, show all owned items)
+    if (status && status !== 'all') {
       resources = resources.filter(r => r.status === status);
+    } else if (!status && !userId) {
+      resources = resources.filter(r => r.status === 'approved');
     }
 
     // Category filter
