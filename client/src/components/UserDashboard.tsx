@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { collection, addDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Resource, Transaction } from '../types';
+import NotificationDropdown from './NotificationDropdown';
 import { 
   Package, 
   ShoppingBag, 
@@ -36,6 +39,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   useEffect(() => {
     if (currentUser) {
@@ -108,6 +112,43 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
       await api.updateTransactionStatus(transactionId, newStatus);
       setTransactions(prev => prev.map(t => t.transactionId === transactionId ? { ...t, status: newStatus as any } : t));
       setFeedback({ message: `Order status updated to "${newStatus.replace('_', ' ')}".`, type: 'success' });
+      
+      // Notify the counterpart user
+      const trans = transactions.find(t => t.transactionId === transactionId);
+      if (trans && currentUser) {
+        const recipientId = currentUser.uid === trans.buyerId ? trans.sellerId : trans.buyerId;
+        let title = 'Order Update';
+        let message = `Order for "${trans.resourceTitle}" status changed to ${newStatus.replace('_', ' ')}.`;
+        if (newStatus === 'ready_for_pickup') {
+          title = 'Item Ready for Pickup! 📍';
+          message = `Your order for "${trans.resourceTitle}" is now ready for pickup at campus collection point.`;
+        } else if (newStatus === 'completed') {
+          title = 'Handshake Confirmed! 🤝';
+          message = `Transaction for "${trans.resourceTitle}" has been verified and marked as complete.`;
+        } else if (newStatus === 'cancelled') {
+          title = 'Order Cancelled ❌';
+          message = `The order for "${trans.resourceTitle}" was cancelled.`;
+        }
+
+        try {
+          await addDoc(collection(db, 'notifications'), {
+            userId: recipientId,
+            title,
+            message,
+            type: 'order',
+            read: false,
+            metadata: {
+              transactionId,
+              resourceId: trans.resourceId,
+              status: newStatus
+            },
+            createdAt: new Date().toISOString()
+          });
+        } catch (notifErr) {
+          console.warn('Real-time order update notification skipped:', notifErr);
+        }
+      }
+
       // If completed, refresh listings because backend marks student item as sold
       if (newStatus === 'completed') {
         const resRes = await api.getResources({ userId: currentUser!.uid, status: 'all' });
@@ -217,6 +258,60 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
               <Settings size={15} style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
               Profile
             </button>
+          </div>
+
+          {/* Quick Actions (Notifications, Messages, New Listing) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <NotificationDropdown
+              unreadCount={unreadNotifCount}
+              setUnreadCount={setUnreadNotifCount}
+              onNavigateToDashboard={(tab) => {
+                if (tab) setActiveTab(tab as any);
+              }}
+              onOpenChat={onOpenChat}
+            />
+
+            <button
+              onClick={() => {
+                if (onOpenChat) onOpenChat(null, null);
+              }}
+              title="Campus Messages"
+              style={{
+                position: 'relative',
+                width: '38px',
+                height: '38px',
+                borderRadius: 'var(--radius-full)',
+                backgroundColor: '#F1F5F9',
+                color: 'var(--text-secondary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <MessageSquare size={18} />
+            </button>
+
+            {onOpenUpload && (
+              <button
+                onClick={onOpenUpload}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  borderRadius: 'var(--radius-full)',
+                  backgroundColor: 'var(--primary)',
+                  color: '#FFFFFF',
+                  fontWeight: '600',
+                  fontSize: '13px',
+                  boxShadow: '0 4px 12px rgba(0, 135, 90, 0.25)'
+                }}
+              >
+                <PlusCircle size={16} />
+                <span>List Item</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

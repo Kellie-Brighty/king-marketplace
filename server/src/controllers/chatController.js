@@ -92,6 +92,28 @@ const sendMessage = async (req, res, next) => {
       messageId = ref.id;
     }
 
+    // Push notification to message recipient
+    try {
+      const senderDisplayName = req.user.name || 'Campus Peer';
+      await db.collection('notifications').add({
+        userId: recipientId,
+        title: `New Message from ${senderDisplayName} 💬`,
+        message: message.length > 80 ? message.slice(0, 77) + '...' : message,
+        type: 'message',
+        read: false,
+        metadata: {
+          conversationId: convId,
+          senderId,
+          senderName: senderDisplayName,
+          resourceId: resourceId || null,
+          resourceTitle: resourceTitle || null
+        },
+        createdAt: new Date().toISOString()
+      });
+    } catch (notifErr) {
+      console.warn('Could not persist message notification:', notifErr.message);
+    }
+
     return successResponse(res, { messageId, ...newMessage }, 'Message sent successfully', 201);
   } catch (error) {
     next(error);

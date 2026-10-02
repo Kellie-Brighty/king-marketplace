@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import NotificationDropdown from './NotificationDropdown';
 import { 
   GraduationCap, 
   PlusCircle, 
@@ -9,20 +10,23 @@ import {
   LogOut,
   LayoutDashboard,
   Menu,
-  X
+  X,
+  Bell
 } from 'lucide-react';
 
 interface NavbarProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
   onOpenUpload: () => void;
   onOpenChatList: () => void;
+  onOpenChatWithTarget?: (targetUser: any, resource?: any) => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
 }
 
-export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, activeTab, setActiveTab }: NavbarProps) {
+export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, onOpenChatWithTarget, activeTab, setActiveTab }: NavbarProps) {
   const { currentUser, userProfile, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
 
   const handleTabClick = (tab: string) => {
     setActiveTab(tab);
@@ -137,9 +141,19 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, activ
           {currentUser ? (
             <>
               {/* Desktop quick actions */}
+              <NotificationDropdown
+                unreadCount={unreadNotifCount}
+                setUnreadCount={setUnreadNotifCount}
+                onNavigateToDashboard={() => {
+                  window.history.pushState({}, '', '/dashboard');
+                  window.dispatchEvent(new Event('popstate'));
+                }}
+                onOpenChat={onOpenChatWithTarget}
+              />
+
               <button
                 onClick={onOpenChatList}
-                title="Messages / Inquiries"
+                title="Campus Messages"
                 style={{
                   position: 'relative',
                   width: '38px',
@@ -149,7 +163,8 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, activ
                   color: 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  transition: 'all 0.15s ease'
                 }}
               >
                 <MessageSquare size={18} />
@@ -372,6 +387,54 @@ export default function Navbar({ onOpenAuth, onOpenUpload, onOpenChatList, activ
 
           {currentUser ? (
             <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  onClick={() => {
+                    onOpenChatList();
+                    setMobileMenuOpen(false);
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: '#F1F5F9',
+                    color: 'var(--text-primary)',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <MessageSquare size={16} />
+                  <span>Messages</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    onOpenUpload();
+                    setMobileMenuOpen(false);
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--primary-light)',
+                    color: 'var(--primary)',
+                    fontSize: '13px',
+                    fontWeight: '700',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <PlusCircle size={16} />
+                  <span>List Item</span>
+                </button>
+              </div>
+
               <button
                 onClick={handleDashboardClick}
                 style={{

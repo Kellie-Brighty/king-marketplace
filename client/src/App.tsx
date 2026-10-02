@@ -55,6 +55,7 @@ function MarketplaceApp() {
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatTargetUser, setChatTargetUser] = useState<any>(null);
   const [chatResource, setChatResource] = useState<Resource | null>(null);
+  const [chatInitialMessage, setChatInitialMessage] = useState<string | undefined>(undefined);
   const [isOrderOpen, setIsOrderOpen] = useState(false);
   const [selectedOrderResource, setSelectedOrderResource] = useState<Resource | null>(null);
 
@@ -104,7 +105,7 @@ function MarketplaceApp() {
     return true;
   });
 
-  const handleOpenChat = (resource: Resource) => {
+  const handleOpenChat = (resource: Resource, defaultMsg?: string) => {
     if (!currentUser) {
       setAuthMode('login');
       setIsAuthOpen(true);
@@ -121,6 +122,7 @@ function MarketplaceApp() {
 
     setChatTargetUser(target);
     setChatResource(resource);
+    setChatInitialMessage(defaultMsg);
     setIsChatOpen(true);
   };
 
@@ -143,18 +145,37 @@ function MarketplaceApp() {
     return <AdminPanel onBackToMarket={() => navigateTo('/')} />;
   }
 
-  // If the user navigates to /dashboard, render UserDashboard
+  // If the user navigates to /dashboard, render UserDashboard with modals available
   if (currentPath === '/dashboard') {
     return (
-      <UserDashboard
-        onBackToMarket={() => navigateTo('/')}
-        onOpenChat={(targetUser, resource) => {
-          setChatTargetUser(targetUser);
-          setChatResource(resource || null);
-          setIsChatOpen(true);
-        }}
-        onOpenUpload={() => setIsUploadOpen(true)}
-      />
+      <>
+        <UserDashboard
+          onBackToMarket={() => navigateTo('/')}
+          onOpenChat={(targetUser, resource) => {
+            setChatTargetUser(targetUser);
+            setChatResource(resource || null);
+            setChatInitialMessage(undefined);
+            setIsChatOpen(true);
+          }}
+          onOpenUpload={() => setIsUploadOpen(true)}
+        />
+        <UploadModal
+          isOpen={isUploadOpen}
+          onClose={() => setIsUploadOpen(false)}
+          categories={categories}
+          onResourceCreated={handleResourceCreated}
+        />
+        <ChatModal
+          isOpen={isChatOpen}
+          onClose={() => {
+            setIsChatOpen(false);
+            setChatInitialMessage(undefined);
+          }}
+          targetUser={chatTargetUser}
+          resource={chatResource}
+          initialMessage={chatInitialMessage}
+        />
+      </>
     );
   }
 
@@ -170,8 +191,18 @@ function MarketplaceApp() {
         onOpenChatList={() => {
           if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); }
           else {
-            setChatTargetUser({ userId: 'store_1', name: 'SUB Campus Bookstore', role: 'store' });
+            setChatTargetUser(null);
             setChatResource(null);
+            setChatInitialMessage(undefined);
+            setIsChatOpen(true);
+          }
+        }}
+        onOpenChatWithTarget={(targetUser, resource) => {
+          if (!currentUser) { setAuthMode('login'); setIsAuthOpen(true); }
+          else {
+            setChatTargetUser(targetUser);
+            setChatResource(resource || null);
+            setChatInitialMessage(undefined);
             setIsChatOpen(true);
           }
         }}
@@ -375,9 +406,13 @@ function MarketplaceApp() {
 
       <ChatModal
         isOpen={isChatOpen}
-        onClose={() => setIsChatOpen(false)}
+        onClose={() => {
+          setIsChatOpen(false);
+          setChatInitialMessage(undefined);
+        }}
         targetUser={chatTargetUser}
         resource={chatResource}
+        initialMessage={chatInitialMessage}
       />
 
       <OrderModal
@@ -387,8 +422,8 @@ function MarketplaceApp() {
         onOrderSuccess={(_order) => {
           loadData();
         }}
-        onOpenChat={(res, _defaultMsg) => {
-          handleOpenChat(res);
+        onOpenChat={(res, defaultMsg) => {
+          handleOpenChat(res, defaultMsg);
         }}
         onNavigateDashboard={() => navigateTo('/dashboard')}
       />

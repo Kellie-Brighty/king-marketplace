@@ -100,8 +100,33 @@ export interface ChatMessage {
 export interface Conversation {
   conversationId: string;
   participants: string[];
+  participantNames?: Record<string, string>;
   lastMessage?: string;
+  lastSenderId?: string;
   resourceId?: string;
   resourceTitle?: string;
   updatedAt?: string;
 }
+
+export interface Notification {
+  id?: string;
+  notificationId?: string;
+  userId: string;
+  title: string;
+  message: string;
+  type: 'order' | 'message' | 'system' | 'listing';
+  read: boolean;
+  link?: string;
+  metadata?: {
+    transactionId?: string;
+    resourceId?: string;
+    resourceTitle?: string;
+    conversationId?: string;
+    senderId?: string;
+    senderName?: string;
+    status?: string;
+    code?: string;
+  };
+  createdAt: string;
+}
+

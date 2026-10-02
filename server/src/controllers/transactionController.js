@@ -53,6 +53,27 @@ const createTransaction = async (req, res, next) => {
       });
     }
 
+    // Notify seller of incoming order / swap request
+    try {
+      const code = `KNG-${docRef.id.slice(-6).toUpperCase()}`;
+      await db.collection('notifications').add({
+        userId: resource.userId,
+        title: 'New Order Received! 📦',
+        message: `${newTransaction.buyerName} placed an order for "${resource.title}". Digital Code: ${code}`,
+        type: 'order',
+        read: false,
+        metadata: {
+          transactionId: docRef.id,
+          resourceId,
+          buyerId,
+          code
+        },
+        createdAt: new Date().toISOString()
+      });
+    } catch (notifErr) {
+      console.warn('Could not persist notification for new transaction:', notifErr.message);
+    }
+
     return successResponse(
       res,
       { transactionId: docRef.id, ...newTransaction },
@@ -94,6 +115,40 @@ const updateTransactionStatus = async (req, res, next) => {
       await db.collection('resources').doc(trans.resourceId).update({
         status: 'sold'
       });
+    }
+
+    // Notify the other party about the status update
+    try {
+      const recipientId = userId === trans.buyerId ? trans.sellerId : trans.buyerId;
+      let title = 'Order Update';
+      let message = `Order for "${trans.resourceTitle}" status changed to ${status.replace('_', ' ')}.`;
+
+      if (status === 'ready_for_pickup') {
+        title = 'Item Ready for Pickup! 📍';
+        message = `Your order for "${trans.resourceTitle}" is ready for pickup at campus collection point.`;
+      } else if (status === 'completed') {
+        title = 'Handshake Confirmed! 🤝';
+        message = `Transaction for "${trans.resourceTitle}" has been verified and completed.`;
+      } else if (status === 'cancelled') {
+        title = 'Order Cancelled ❌';
+        message = `The order for "${trans.resourceTitle}" was cancelled.`;
+      }
+
+      await db.collection('notifications').add({
+        userId: recipientId,
+        title,
+        message,
+        type: 'order',
+        read: false,
+        metadata: {
+          transactionId: id,
+          resourceId: trans.resourceId,
+          status
+        },
+        createdAt: new Date().toISOString()
+      });
+    } catch (notifErr) {
+      console.warn('Could not persist notification for transaction update:', notifErr.message);
     }
 
     return successResponse(res, { transactionId: id, status }, 'Transaction status updated');

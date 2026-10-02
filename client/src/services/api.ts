@@ -129,5 +129,20 @@ export const api = {
     apiRequest<{ userId: string; role: string }>(`/admin/users/${userId}/role`, {
       method: 'PATCH',
       body: JSON.stringify({ role })
+    }),
+
+  // Notifications API
+  getNotifications: () => apiRequest<any[]>('/notifications'),
+  markNotificationRead: (id: string) =>
+    apiRequest<{ notificationId: string; read: boolean }>(`/notifications/${id}/read`, {
+      method: 'PATCH'
+    }),
+  markAllNotificationsRead: () =>
+    apiRequest<{ updatedCount: number }>('/notifications/mark-all-read', {
+      method: 'PATCH'
+    }),
+  clearNotifications: () =>
+    apiRequest<{ deletedCount: number }>('/notifications', {
+      method: 'DELETE'
     })
 };
