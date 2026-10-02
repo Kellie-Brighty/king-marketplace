@@ -3,8 +3,9 @@ import { collection, addDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { Resource, Transaction } from '../types';
+import { Resource, Transaction, Category } from '../types';
 import NotificationDropdown from './NotificationDropdown';
+import UploadModal from './UploadModal';
 import { 
   Package, 
   ShoppingBag, 
@@ -20,26 +21,33 @@ import {
   MapPin, 
   DollarSign, 
   Tag, 
-  CheckCheck
+  CheckCheck,
+  Edit3
 } from 'lucide-react';
 
 interface UserDashboardProps {
   onBackToMarket: () => void;
   onOpenChat?: (targetUser: any, resource?: Resource | null) => void;
   onOpenUpload?: () => void;
+  categories?: Category[];
 }
 
-export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload }: UserDashboardProps) {
+export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload, categories: propCategories }: UserDashboardProps) {
   const { currentUser, userProfile } = useAuth();
   
   const [activeTab, setActiveTab] = useState<'listings' | 'orders' | 'settings'>('listings');
   const [ordersSubTab, setOrdersSubTab] = useState<'purchases' | 'sales'>('purchases');
   const [resources, setResources] = useState<Resource[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Category[]>(propCategories || []);
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+
+  // Edit Listing state
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingResource, setEditingResource] = useState<Resource | null>(null);
 
   useEffect(() => {
     if (currentUser) {
@@ -60,6 +68,12 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
       const myOwnListings = (resRes.data || []).filter(r => r.userId === currentUser!.uid);
       setResources(myOwnListings);
       setTransactions(transRes.data || []);
+
+      if (categories.length === 0) {
+        api.getCategories().then(c => {
+          if (c && c.data) setCategories(c.data);
+        }).catch(() => {});
+      }
     } catch (err: any) {
       console.error('Failed to load dashboard data:', err);
       setFeedback({ message: 'Failed to load your dashboard records.', type: 'error' });
@@ -447,6 +461,25 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                               </span>
                             </div>
 
+                            {/* Optional Item Image Thumbnail */}
+                            {res.imageUrl && (
+                              <div style={{
+                                width: '100%',
+                                height: '140px',
+                                borderRadius: '10px',
+                                overflow: 'hidden',
+                                marginBottom: '12px',
+                                backgroundColor: '#F1F5F9',
+                                border: '1px solid var(--border-light)'
+                              }}>
+                                <img
+                                  src={res.imageUrl}
+                                  alt={res.title}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                              </div>
+                            )}
+
                             <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '6px', lineHeight: 1.3 }}>
                               {res.title}
                             </h3>
@@ -485,6 +518,31 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                             gap: '8px',
                             flexWrap: 'wrap'
                           }}>
+                            {/* Edit Listing Button */}
+                            <button
+                              onClick={() => {
+                                setEditingResource(res);
+                                setIsEditModalOpen(true);
+                              }}
+                              disabled={isLoadingThis}
+                              title="Edit Listing"
+                              style={{
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                backgroundColor: '#F1F5F9',
+                                color: 'var(--text-primary)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '5px'
+                              }}
+                            >
+                              <Edit3 size={13} />
+                              <span>Edit</span>
+                            </button>
+
                             <button
                               onClick={() => handleToggleSold(res.resourceId, res.status)}
                               disabled={isLoadingThis}
@@ -917,6 +975,21 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
           </>
         )}
       </main>
+
+      {/* Edit Listing Modal */}
+      <UploadModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingResource(null);
+        }}
+        categories={categories}
+        editingResource={editingResource}
+        onResourceUpdated={(updatedRes) => {
+          setResources(prev => prev.map(r => r.resourceId === updatedRes.resourceId ? updatedRes : r));
+          setFeedback({ message: `Listing "${updatedRes.title}" updated successfully!`, type: 'success' });
+        }}
+      />
     </div>
   );
 }

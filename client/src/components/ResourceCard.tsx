@@ -16,6 +16,9 @@ export default function ResourceCard({ resource, onChatClick, onOrderClick }: Re
   const formattedPrice = resource.price ? `₦${Number(resource.price).toLocaleString()}` : 'Free';
 
   const getCoverImage = () => {
+    if (resource.imageUrl) {
+      return resource.imageUrl;
+    }
     if (resource.title.toLowerCase().includes('lab') || resource.categoryName?.includes('Laboratory')) {
       return 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=400&q=80';
     }

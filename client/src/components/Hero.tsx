@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 
+import solomonHeroImg from '../assets/solomon-hero.jpg';
+
 interface HeroProps {
   onExploreClick: () => void;
   onListItemClick: () => void;
@@ -121,94 +123,111 @@ export default function Hero({ onExploreClick, onListItemClick }: HeroProps) {
           </div>
         </div>
 
-        {/* Right Column: Visual Academic Mosaic */}
+        {/* Right Column: Solomon Adesina Hero Visual Showcase */}
         <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1.2fr 1fr',
-          gap: '12px',
-          height: 'clamp(280px, 40vw, 420px)'
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
         }}>
-          {/* Large vertical photo */}
           <div style={{
-            borderRadius: 'var(--radius-lg)',
+            position: 'relative',
+            width: '100%',
+            maxWidth: '480px',
+            borderRadius: '24px',
             overflow: 'hidden',
-            boxShadow: 'var(--shadow-lg)',
-            position: 'relative'
+            boxShadow: '0 20px 48px -12px rgba(10, 25, 47, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06)',
+            backgroundColor: '#FFFFFF'
           }}>
             <img
-              src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=700&q=80"
-              alt="University Library Bookshelves"
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              src={solomonHeroImg}
+              alt="Solomon Adesina with academic project materials"
+              style={{
+                width: '100%',
+                height: 'auto',
+                maxHeight: '460px',
+                objectFit: 'cover',
+                display: 'block'
+              }}
             />
+
+            {/* Top Floating Badge */}
+            <div style={{
+              position: 'absolute',
+              top: '14px',
+              left: '14px',
+              backgroundColor: 'rgba(255, 255, 255, 0.94)',
+              backdropFilter: 'blur(8px)',
+              padding: '6px 12px',
+              borderRadius: 'var(--radius-full)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '11px',
+              fontWeight: '700',
+              color: 'var(--text-primary)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)'
+            }}>
+              <span style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                backgroundColor: 'var(--primary)',
+                display: 'inline-block'
+              }} />
+              <span>Project Materials &amp; Textbooks</span>
+            </div>
+
+            {/* Top Right Verified Pill */}
+            <div style={{
+              position: 'absolute',
+              top: '14px',
+              right: '14px',
+              backgroundColor: 'var(--primary)',
+              color: '#FFFFFF',
+              padding: '5px 10px',
+              borderRadius: 'var(--radius-full)',
+              fontSize: '11px',
+              fontWeight: '700',
+              boxShadow: '0 4px 12px rgba(0, 135, 90, 0.35)'
+            }}>
+              ✓ Verified Peer
+            </div>
+
+            {/* Bottom Gradient Caption */}
             <div style={{
               position: 'absolute',
               bottom: 0,
               left: 0,
               right: 0,
-              background: 'linear-gradient(to top, rgba(10,25,47,0.85) 0%, transparent 100%)',
-              padding: '16px',
+              background: 'linear-gradient(to top, rgba(10, 25, 47, 0.92) 0%, rgba(10, 25, 47, 0.6) 60%, transparent 100%)',
+              padding: '24px 20px 18px 20px',
               color: '#FFFFFF'
             }}>
-              <div style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: 'var(--primary-light)' }}>Textbooks & Manuals</div>
-              <div style={{ fontSize: '14px', fontWeight: '600' }}>Save up to 70% vs. Retail</div>
-            </div>
-          </div>
-
-          {/* Right vertical stack of 2 photos */}
-          <div style={{
-            display: 'grid',
-            gridTemplateRows: '1fr 1fr',
-            gap: '12px'
-          }}>
-            <div style={{
-              borderRadius: 'var(--radius-lg)',
-              overflow: 'hidden',
-              boxShadow: 'var(--shadow-md)',
-              position: 'relative'
-            }}>
-              <img
-                src="https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=500&q=80"
-                alt="Student Study & Calculations"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
               <div style={{
-                position: 'absolute',
-                top: '10px',
-                right: '10px',
-                backgroundColor: 'rgba(255,255,255,0.92)',
-                borderRadius: 'var(--radius-full)',
-                padding: '3px 8px',
-                fontSize: '10px',
+                fontSize: '11px',
                 fontWeight: '700',
-                color: 'var(--exchange-purple)'
+                textTransform: 'uppercase',
+                letterSpacing: '0.8px',
+                color: 'var(--primary-light)',
+                marginBottom: '4px'
               }}>
-                ⇄ Swaps Available
+                Final Year Academic Hub
               </div>
-            </div>
-
-            <div style={{
-              borderRadius: 'var(--radius-lg)',
-              overflow: 'hidden',
-              boxShadow: 'var(--shadow-md)',
-              position: 'relative'
-            }}>
-              <img
-                src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=500&q=80"
-                alt="Laboratory Equipment"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
               <div style={{
-                position: 'absolute',
-                bottom: '10px',
-                left: '10px',
-                backgroundColor: 'rgba(10,25,47,0.85)',
-                color: '#FFFFFF',
-                borderRadius: '6px',
-                padding: '3px 8px',
-                fontSize: '10px',
-                fontWeight: '600'
+                fontSize: '16px',
+                fontWeight: '800',
+                lineHeight: 1.25,
+                color: '#FFFFFF'
               }}>
-                Verified Stores
+                Solomon Adesina &bull; Project Lead
+              </div>
+              <div style={{
+                fontSize: '12px',
+                color: '#CBD5E1',
+                marginTop: '4px'
+              }}>
+                Trade engineering theses, past papers &amp; course texts directly on campus.
               </div>
             </div>
           </div>

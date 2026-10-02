@@ -155,6 +155,7 @@ const createResource = async (req, res, next) => {
       condition: isStore ? (condition || 'New') : condition,
       stockQuantity: isStore ? (parseInt(stockQuantity, 10) || 1) : 1,
       campusPickupLocation: campusPickupLocation || null,
+      imageUrl: req.body.imageUrl || null,
       status: initialStatus,
       createdAt: new Date().toISOString()
     };
@@ -185,8 +186,13 @@ const updateResource = async (req, res, next) => {
       return errorResponse(res, 'Not authorized to edit this listing', 403);
     }
 
-    const updated = await docRef.update(req.body);
-    return successResponse(res, updated, 'Resource updated successfully');
+    await docRef.update({
+      ...req.body,
+      updatedAt: new Date().toISOString()
+    });
+
+    const updatedDoc = await docRef.get();
+    return successResponse(res, { resourceId: id, ...updatedDoc.data() }, 'Resource updated successfully');
   } catch (error) {
     next(error);
   }

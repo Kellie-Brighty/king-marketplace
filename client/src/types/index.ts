@@ -40,6 +40,7 @@ export interface Resource {
   stockQuantity?: number;
   status: ResourceStatus;
   campusPickupLocation?: string;
+  imageUrl?: string;
   createdAt: string;
   seller?: {
     name?: string;

@@ -158,6 +158,7 @@ function MarketplaceApp() {
             setIsChatOpen(true);
           }}
           onOpenUpload={() => setIsUploadOpen(true)}
+          categories={categories}
         />
         <UploadModal
           isOpen={isUploadOpen}
