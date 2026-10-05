@@ -98,6 +98,43 @@ export const api = {
       body: JSON.stringify({ status })
     }),
 
+  // Paystack Payments
+  initializePayment: (payload: { resourceId: string; quantity?: number; notes?: string }) =>
+    apiRequest<{
+      transactionId: string;
+      orderCode: string;
+      amount: number;
+      reference: string;
+      authorization_url: string;
+      access_code: string;
+      publicKey: string;
+    }>('/payments/initialize', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  verifyPayment: (reference: string) =>
+    apiRequest<{
+      transaction: Transaction;
+      reference: string;
+      orderCode: string;
+      amount: number;
+      status: string;
+    }>(`/payments/verify/${encodeURIComponent(reference)}`),
+  payExistingOrder: (transactionId: string) =>
+    apiRequest<{
+      transactionId: string;
+      orderCode: string;
+      amount: number;
+      reference: string;
+      authorization_url: string;
+      access_code: string;
+      publicKey: string;
+    }>(`/payments/pay-order/${transactionId}`, {
+      method: 'POST'
+    }),
+  getPaymentConfig: () =>
+    apiRequest<{ publicKey: string }>('/payments/config'),
+
   // Auth & Profile
   syncProfile: (payload: Partial<UserProfile>) => apiRequest<UserProfile>('/auth/sync', {
     method: 'POST',
