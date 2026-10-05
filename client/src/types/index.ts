@@ -67,7 +67,9 @@ export interface Store {
 }
 
 export type TransactionType = 'purchase' | 'exchange' | 'store_pickup';
-export type TransactionStatus = 'pending_pickup' | 'in_progress' | 'ready_for_pickup' | 'completed' | 'cancelled';
+export type TransactionStatus = 'pending_pickup' | 'in_progress' | 'ready_for_pickup' | 'completed' | 'cancelled' | 'pending_payment';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'waived';
+export type PaymentMethod = 'paystack' | 'cash_handshake' | 'free_swap';
 
 export interface Transaction {
   transactionId: string;
@@ -83,6 +85,11 @@ export interface Transaction {
   transactionType: TransactionType;
   notes?: string;
   status: TransactionStatus;
+  paymentStatus?: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  paystackReference?: string;
+  paidAt?: string;
+  channel?: string;
   transactionDate: string;
 }
 

@@ -24,8 +24,11 @@ import {
   Tag, 
   CheckCheck,
   Edit3,
-  Eye
+  Eye,
+  CreditCard,
+  ShieldCheck
 } from 'lucide-react';
+import { openPaystackInline } from '../utils/paystack';
 
 interface UserDashboardProps {
   onBackToMarket: () => void;
@@ -44,6 +47,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
   const [categories, setCategories] = useState<Category[]>(propCategories || []);
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
@@ -196,6 +200,46 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
       title: resourceTitle
     };
     onOpenChat(target, mockRes);
+  };
+
+  // Pay for an existing unpaid transaction using Paystack
+  const handlePayOrderWithPaystack = async (trans: Transaction) => {
+    if (!currentUser) return;
+    setPayingOrderId(trans.transactionId);
+    setFeedback(null);
+
+    try {
+      const res = await api.payExistingOrder(trans.transactionId);
+      const { reference, amount, publicKey } = res.data;
+
+      await openPaystackInline({
+        key: publicKey || import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || 'pk_test_1d4a9bcab936d49da8850b218be4b2fdfec9cb3b',
+        email: currentUser.email || 'student@oauife.edu.ng',
+        amount: Math.round(amount * 100),
+        ref: reference,
+        callback: async (response) => {
+          try {
+            setPayingOrderId(trans.transactionId);
+            const verifyRes = await api.verifyPayment(response.reference);
+            setTransactions(prev => prev.map(t => t.transactionId === trans.transactionId ? verifyRes.data.transaction : t));
+            setFeedback({
+              message: `Payment of ₦${amount.toLocaleString()} confirmed via Paystack!`,
+              type: 'success'
+            });
+          } catch (err: any) {
+            setFeedback({ message: err.message || 'Payment verification failed', type: 'error' });
+          } finally {
+            setPayingOrderId(null);
+          }
+        },
+        onClose: () => {
+          setPayingOrderId(null);
+        }
+      });
+    } catch (err: any) {
+      setFeedback({ message: err.message || 'Failed to initialize Paystack payment', type: 'error' });
+      setPayingOrderId(null);
+    }
   };
 
   if (!currentUser) {
@@ -777,7 +821,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                             }}
                           >
                             <div style={{ flexGrow: 1, minWidth: '240px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                                 <span style={{
                                   padding: '3px 8px',
                                   borderRadius: '6px',
@@ -800,6 +844,33 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                 }}>
                                   {t.status.replace('_', ' ')}
                                 </span>
+                                {t.paymentStatus === 'paid' ? (
+                                  <span style={{
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '11px',
+                                    fontWeight: '800',
+                                    backgroundColor: '#ECFDF5',
+                                    color: '#059669',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px'
+                                  }}>
+                                    <ShieldCheck size={12} />
+                                    <span>Paid (Paystack)</span>
+                                  </span>
+                                ) : t.amount > 0 ? (
+                                  <span style={{
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '11px',
+                                    fontWeight: '700',
+                                    backgroundColor: '#FEF3C7',
+                                    color: '#B45309'
+                                  }}>
+                                    Pay on Meetup
+                                  </span>
+                                ) : null}
                                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                   {new Date(t.transactionDate).toLocaleDateString()}
                                 </span>
@@ -816,6 +887,31 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                             </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              {/* Direct Pay with Paystack Button for unpaid purchases */}
+                              {t.amount > 0 && t.paymentStatus !== 'paid' && !isCompleted && !isCancelled && (
+                                <button
+                                  onClick={() => handlePayOrderWithPaystack(t)}
+                                  disabled={payingOrderId === t.transactionId}
+                                  title="Pay securely online using Paystack"
+                                  style={{
+                                    padding: '8px 14px',
+                                    borderRadius: '8px',
+                                    fontSize: '12px',
+                                    fontWeight: '700',
+                                    backgroundColor: '#0BA4DB',
+                                    color: '#FFFFFF',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    boxShadow: '0 2px 8px rgba(11, 164, 219, 0.3)',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <CreditCard size={14} />
+                                  <span>{payingOrderId === t.transactionId ? 'Opening...' : 'Pay with Paystack'}</span>
+                                </button>
+                              )}
+
                               <button
                                 onClick={() => handleStartChat(t.sellerId, 'Seller', t.resourceTitle, orderCode)}
                                 style={{
@@ -827,7 +923,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                   color: 'var(--text-primary)',
                                   display: 'flex',
                                   alignItems: 'center',
-                                  gap: '6px'
+                                  gap: '6px',
+                                  cursor: 'pointer'
                                 }}
                               >
                                 <MessageSquare size={14} style={{ color: 'var(--primary)' }} />
@@ -848,7 +945,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                       color: '#FFFFFF',
                                       display: 'flex',
                                       alignItems: 'center',
-                                      gap: '6px'
+                                      gap: '6px',
+                                      cursor: 'pointer'
                                     }}
                                   >
                                     <CheckCircle size={14} />
@@ -864,7 +962,8 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                       fontSize: '12px',
                                       fontWeight: '600',
                                       backgroundColor: '#FEE2E2',
-                                      color: '#B91C1C'
+                                      color: '#B91C1C',
+                                      cursor: 'pointer'
                                     }}
                                   >
                                     Cancel
@@ -910,7 +1009,7 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                             }}
                           >
                             <div style={{ flexGrow: 1, minWidth: '240px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                                 <span style={{
                                   padding: '3px 8px',
                                   borderRadius: '6px',
@@ -933,6 +1032,33 @@ export default function UserDashboard({ onBackToMarket, onOpenChat, onOpenUpload
                                 }}>
                                   {t.status.replace('_', ' ')}
                                 </span>
+                                {t.paymentStatus === 'paid' ? (
+                                  <span style={{
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '11px',
+                                    fontWeight: '800',
+                                    backgroundColor: '#ECFDF5',
+                                    color: '#059669',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px'
+                                  }}>
+                                    <ShieldCheck size={12} />
+                                    <span>Paid via Paystack</span>
+                                  </span>
+                                ) : t.amount > 0 ? (
+                                  <span style={{
+                                    padding: '3px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '11px',
+                                    fontWeight: '700',
+                                    backgroundColor: '#FEF3C7',
+                                    color: '#B45309'
+                                  }}>
+                                    Collect Cash on Meetup
+                                  </span>
+                                ) : null}
                                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                   {new Date(t.transactionDate).toLocaleDateString()}
                                 </span>
