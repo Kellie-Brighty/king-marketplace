@@ -9,9 +9,7 @@ dist-ssr/
 *.local
 
 # Environment variables & Credentials
-.env
 .env*.local
-.env.production
 serviceAccountKey.json
 **/serviceAccountKey.json
 *.pem
@@ -27,7 +25,6 @@ ui-debug.log*
 .DS_Store
 **/.DS_Store
 Thumbs.db
-.vscode/
 .idea/
 *.log
 
@@ -37,3 +34,5 @@ test.txt
 branch_structure.json
 temp_auto_push.bat
 temp_interactive_push.bat
+.gitignore
+config.bat

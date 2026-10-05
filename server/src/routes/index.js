@@ -9,6 +9,7 @@ const transactionRoutes = require('./transactionRoutes');
 const chatRoutes = require('./chatRoutes');
 const adminRoutes = require('./adminRoutes');
 const notificationRoutes = require('./notificationRoutes');
+const paymentRoutes = require('./paymentRoutes');
 
 // Health Check
 router.get('/health', (req, res) => {
@@ -28,6 +29,7 @@ router.use('/stores', storeRoutes);
 router.use('/transactions', transactionRoutes);
 router.use('/chat', chatRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/payments', paymentRoutes);
 router.use('/admin', adminRoutes);
 
 module.exports = router;
